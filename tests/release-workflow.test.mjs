@@ -36,8 +36,8 @@ test("uses Release Please to turn main commits into releases", async () => {
     "extra-files": [{ type: "generic", path: "macos/Resources/Info.plist" }],
   });
   assert.match(config["bootstrap-sha"], /^[0-9a-f]{40}$/);
-  assert.equal(config["bootstrap-sha"], "8a8d84c5033b3c67fcfcaa133272ed44c87e8652");
-  assert.deepEqual(manifest, { ".": "1.3.1" });
+  assert.equal(config["bootstrap-sha"], "92a96fecd84e829c712f790f24aa523493940693");
+  assert.deepEqual(manifest, { ".": "1.4.0" });
 });
 
 test("builds and uploads both native clients only after a release is created", async () => {
@@ -98,7 +98,7 @@ test("keeps package and macOS marketing versions synchronized", async () => {
   const manifest = JSON.parse(manifestSource);
   const plistVersion = plist.match(/CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>\s*<!-- x-release-please-version -->/)?.[1];
 
-  assert.equal(packageJson.version, "1.3.1");
+  assert.match(packageJson.version, /^\d+\.\d+\.\d+$/);
   assert.equal(packageLock.version, packageJson.version);
   assert.equal(packageLock.packages[""].version, packageJson.version);
   assert.equal(manifest["."], packageJson.version);
