@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22.13.0
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Source safeguards
+        run: node --test tests/rendered-html.test.mjs tests/release-workflow.test.mjs
+
+  macos:
+    name: ${{ matrix.name }} build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Intel macOS
+            runner: macos-15-intel
+            script: ./macos/scripts/build-intel.sh
+            slug: Intel
+          - name: Apple Silicon macOS
+            runner: macos-15
+            script: ./macos/scripts/build-apple-silicon.sh
+            slug: Apple-Silicon
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22.13.0
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build embedded web app
+        run: npm run build
+
+      - name: Validate metadata
+        run: plutil -lint macos/Resources/Info.plist
+
+      - name: Build native client
+        run: ${{ matrix.script }}
+
+      - name: Upload native build
+        uses: actions/upload-artifact@v7
+        with:
+          name: PlanWeave-${{ matrix.slug }}-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            macos/dist/PlanWeave-${{ matrix.slug }}.dmg
+            macos/dist/PlanWeave-${{ matrix.slug }}.zip
+            macos/dist/SHA256SUMS-${{ matrix.slug }}.txt
+            macos/dist/INSTALL.md

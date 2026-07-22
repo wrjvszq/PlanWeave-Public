@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="board-face" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.5" stop-color="#f1f4f7"/>
+      <stop offset="1" stop-color="#d7dde4"/>
+    </linearGradient>
+    <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#314a63"/>
+      <stop offset="1" stop-color="#1b2d40"/>
+    </linearGradient>
+    <linearGradient id="topbar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfcfd"/>
+      <stop offset="1" stop-color="#e8edf2"/>
+    </linearGradient>
+    <filter id="board-shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="32" stdDeviation="28" flood-color="#102030" flood-opacity="0.42"/>
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#ffffff" flood-opacity="0.55"/>
+    </filter>
+    <filter id="card-shadow" x="-30%" y="-40%" width="160%" height="190%">
+      <feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#213044" flood-opacity="0.26"/>
+    </filter>
+    <clipPath id="board-clip"><rect x="92" y="82" width="840" height="840" rx="188"/></clipPath>
+  </defs>
+
+  <g id="board-shadow">
+    <rect x="92" y="82" width="840" height="840" rx="188" fill="url(#board-face)"/>
+    <g clip-path="url(#board-clip)">
+      <rect x="92" y="82" width="168" height="840" fill="url(#rail)"/>
+      <rect x="260" y="82" width="672" height="154" fill="url(#topbar)"/>
+      <path d="M260 236H932M260 412H932M260 588H932M260 764H932M428 236V922M596 236V922M764 236V922" stroke="#c8d0d9" stroke-width="7"/>
+      <path d="M260 82V922" stroke="#16283a" stroke-opacity=".32" stroke-width="7"/>
+
+      <circle cx="350" cy="159" r="17" fill="#a977ef"/>
+      <circle cx="512" cy="159" r="17" fill="#589ff2"/>
+      <circle cx="674" cy="159" r="17" fill="#43c1b8"/>
+      <circle cx="836" cy="159" r="17" fill="#ffad3d"/>
+
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18">
+        <path d="M145 318l45-45m-3 2v36m0-36h-36" stroke="#b77bed"/>
+        <path d="M141 488h51m-18-18 18 18-18 18" stroke="#58a8f4"/>
+        <path d="M145 670l45-45m-3 2v36m0-36h-36" stroke="#49c4b5"/>
+        <path d="M192 838h-51m18-18-18 18 18 18" stroke="#ff775f"/>
+      </g>
+
+      <g filter="url(#card-shadow)">
+        <rect x="302" y="290" width="112" height="62" rx="16" fill="#9a73db"/>
+        <rect x="636" y="290" width="120" height="62" rx="16" fill="#956bce"/>
+        <rect x="468" y="464" width="118" height="62" rx="16" fill="#4c91e7"/>
+        <rect x="798" y="464" width="104" height="62" rx="16" fill="#4b94ea"/>
+        <rect x="302" y="640" width="120" height="62" rx="16" fill="#43bcb4"/>
+        <rect x="636" y="640" width="116" height="62" rx="16" fill="#45bdb5"/>
+        <rect x="468" y="808" width="120" height="62" rx="16" fill="#ffa02c"/>
+        <rect x="798" y="808" width="105" height="62" rx="16" fill="#ff9c2c"/>
+      </g>
+    </g>
+    <rect x="96" y="86" width="832" height="832" rx="184" fill="none" stroke="#ffffff" stroke-opacity=".82" stroke-width="8"/>
+    <rect x="103" y="93" width="818" height="818" rx="176" fill="none" stroke="#718090" stroke-opacity=".18" stroke-width="5"/>
+  </g>
+</svg>
