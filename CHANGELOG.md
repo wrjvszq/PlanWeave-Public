@@ -2,6 +2,13 @@
 
 All notable changes to PlanWeave are documented in this file. Release Please maintains future entries from Conventional Commits.
 
+## [1.4.1](https://github.com/wrjvszq/PlanWeave-Public/compare/v1.4.0...v1.4.1) (2026-07-22)
+
+
+### Bug Fixes
+
+* initialize public release automation ([eddf055](https://github.com/wrjvszq/PlanWeave-Public/commit/eddf0550d842ae4575f2c761ef7eb2166a2af39e))
+
 ## [1.4.0](https://github.com/wrjvszq/PlanWeave/compare/v1.3.1...v1.4.0) (2026-07-22)
 
 
