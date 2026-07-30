@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -19,6 +20,8 @@ public sealed class MainForm : Form
     private LocalServerProcess? _server;
     private Uri? _allowedBaseUri;
     private bool _isShuttingDown;
+    private bool _shutdownComplete;
+    private bool _isNewWindowHandlerAttached;
 
     public MainForm()
     {
@@ -90,12 +93,7 @@ public sealed class MainForm : Form
         Controls.Add(_statusPanel);
 
         Shown += async (_, _) => await StartApplicationAsync();
-        FormClosing += (_, _) =>
-        {
-            _isShuttingDown = true;
-            _startupCancellationTokenSource?.Cancel();
-        };
-        FormClosed += async (_, _) => await ShutdownAsync();
+        FormClosing += HandleFormClosing;
 
         ShowStatus("正在打开 PlanWeave…", showRetry: false, showRuntimeDownload: false);
     }
@@ -128,6 +126,7 @@ public sealed class MainForm : Form
             await _webView.EnsureCoreWebView2Async(environment).ConfigureAwait(true);
             cancellationToken.ThrowIfCancellationRequested();
 
+            AttachCoreWebView2Handlers();
             _allowedBaseUri = baseUri;
             _webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
             _webView.CoreWebView2.Navigate(baseUri.ToString());
@@ -188,10 +187,25 @@ public sealed class MainForm : Form
         }
 
         args.Cancel = true;
-        Process.Start(new ProcessStartInfo(targetUri.ToString())
+        OpenExternalUri(targetUri);
+    }
+
+    private void HandleNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs args)
+    {
+        args.Handled = true;
+
+        if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out var targetUri))
         {
-            UseShellExecute = true,
-        });
+            return;
+        }
+
+        if (IsAllowedLocalNavigation(targetUri))
+        {
+            _webView.CoreWebView2.Navigate(targetUri.ToString());
+            return;
+        }
+
+        OpenExternalUri(targetUri);
     }
 
     private bool IsAllowedLocalNavigation(Uri targetUri)
@@ -207,10 +221,75 @@ public sealed class MainForm : Form
 
     private static void OpenRuntimeDownloadPage()
     {
-        Process.Start(new ProcessStartInfo(RuntimeDownloadUri.ToString())
+        OpenExternalUri(RuntimeDownloadUri);
+    }
+
+    private static bool IsAllowedExternalUri(Uri uri)
+    {
+        return uri.Scheme == Uri.UriSchemeHttp
+            || uri.Scheme == Uri.UriSchemeHttps;
+    }
+
+    private static void OpenExternalUri(Uri uri)
+    {
+        if (!IsAllowedExternalUri(uri))
         {
-            UseShellExecute = true,
-        });
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri.ToString())
+            {
+                UseShellExecute = true,
+            });
+        }
+        catch (Win32Exception ex)
+        {
+            ShowExternalUriError(ex);
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowExternalUriError(ex);
+        }
+    }
+
+    private static void ShowExternalUriError(Exception ex)
+    {
+        MessageBox.Show(
+            $"无法打开外部链接：{ex.Message}",
+            "PlanWeave",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Warning);
+    }
+
+    private async void HandleFormClosing(object? sender, FormClosingEventArgs args)
+    {
+        if (_shutdownComplete)
+        {
+            return;
+        }
+
+        args.Cancel = true;
+        _isShuttingDown = true;
+        _startupCancellationTokenSource?.Cancel();
+
+        try
+        {
+            await ShutdownAsync().ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            ShowStatus($"PlanWeave 关闭失败：{ex.Message}", showRetry: false, showRuntimeDownload: false);
+        }
+        finally
+        {
+            _shutdownComplete = true;
+            if (!IsDisposed && IsHandleCreated)
+            {
+                BeginInvoke(Close);
+            }
+        }
     }
 
     private async Task ShutdownAsync()
@@ -231,6 +310,17 @@ public sealed class MainForm : Form
         {
             await server.DisposeAsync().ConfigureAwait(false);
         }
+    }
+
+    private void AttachCoreWebView2Handlers()
+    {
+        if (_isNewWindowHandlerAttached)
+        {
+            return;
+        }
+
+        _webView.CoreWebView2.NewWindowRequested += HandleNewWindowRequested;
+        _isNewWindowHandlerAttached = true;
     }
 
     private void CenterStatusLayout(Control statusLayout)

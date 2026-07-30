@@ -87,9 +87,24 @@ test("defines the Windows WebView2 host form behavior", async () => {
   assert.match(mainForm, /启动失败/);
   assert.match(mainForm, /if \(IsDisposed \|\| !IsHandleCreated\)/);
   assert.match(mainForm, /FormClosing/);
-  assert.match(mainForm, /FormClosed \+= async \(_, _\) => await ShutdownAsync\(\)/);
+  assert.match(mainForm, /private async void HandleFormClosing\(object\? sender, FormClosingEventArgs args\)/);
+  assert.match(mainForm, /args\.Cancel = true/);
+  assert.match(mainForm, /_shutdownComplete = true/);
+  assert.match(mainForm, /BeginInvoke\(Close\)/);
   assert.match(mainForm, /await server\.DisposeAsync\(\)/);
+  assert.match(mainForm, /NewWindowRequested \+= HandleNewWindowRequested/);
+  assert.match(mainForm, /_isNewWindowHandlerAttached = true/);
+  assert.match(mainForm, /private void HandleNewWindowRequested\(object\? sender, CoreWebView2NewWindowRequestedEventArgs args\)/);
+  assert.match(mainForm, /args\.Handled = true/);
+  assert.match(mainForm, /OpenExternalUri\(targetUri\)/);
+  assert.match(mainForm, /IsAllowedExternalUri\(uri\)/);
+  assert.match(mainForm, /uri\.Scheme == Uri\.UriSchemeHttp/);
+  assert.match(mainForm, /uri\.Scheme == Uri\.UriSchemeHttps/);
+  assert.match(mainForm, /catch \(Win32Exception ex\)/);
+  assert.match(mainForm, /catch \(InvalidOperationException ex\)/);
+  assert.match(mainForm, /无法打开外部链接/);
   assert.doesNotMatch(mainForm, /GetAwaiter\(\)\.GetResult|\.Wait\(\)/);
+  assert.doesNotMatch(mainForm, /FormClosed \+= async/);
   assert.doesNotMatch(mainForm, /StopAsync[\s\S]{0,120}DisposeAsync|DisposeAsync[\s\S]{0,120}StopAsync/);
 });
 
