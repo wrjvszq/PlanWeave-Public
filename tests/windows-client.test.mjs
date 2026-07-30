@@ -25,7 +25,7 @@ test("defines a self-contained Windows x64 WebView2 client", async () => {
   assert.match(project, /Microsoft\.Web\.WebView2/);
   assert.match(program, /Application\.Run\(new MainForm\(\)\)/);
   assert.match(runtimePaths, /LocalApplicationData/);
-  assert.match(runtimePaths, /PlanWeave[\\/]board\.json/);
+  assert.match(runtimePaths, /Path\.Combine\(dataDirectory, "board\.json"\)/);
   assert.match(localServerProcess, /127\.0\.0\.1/);
   assert.match(localServerProcess, /PLANWEAVE_DATA_FILE/);
   assert.match(localServerProcess, /ProcessStartInfo/);
@@ -33,6 +33,64 @@ test("defines a self-contained Windows x64 WebView2 client", async () => {
   assert.match(mainForm, /CoreWebView2Environment\.CreateAsync/);
   assert.match(mainForm, /WebView2 Runtime/);
   assert.doesNotMatch(sources, /Registry|runas|WindowsService/);
+});
+
+test("defines the Windows desktop entry point", async () => {
+  const program = await read("windows/PlanWeave/Program.cs");
+
+  assert.match(program, /\[STAThread\]/);
+  assert.match(program, /ApplicationConfiguration\.Initialize\(\)/);
+  assert.match(program, /Application\.Run\(new MainForm\(\)\)/);
+  assert.match(program, /catch \(Exception ex\)/);
+  assert.match(program, /MessageBox\.Show\([^;]*\$"PlanWeave 启动失败：\{ex\.Message\}"/s);
+  assert.match(program, /MessageBoxIcon\.Error/);
+});
+
+test("defines the Windows WebView2 host form behavior", async () => {
+  const mainForm = await read("windows/PlanWeave/MainForm.cs");
+
+  assert.match(mainForm, /public sealed class MainForm : Form/);
+  assert.match(mainForm, /Text = "PlanWeave"/);
+  assert.match(mainForm, /StartPosition = FormStartPosition\.CenterScreen/);
+  assert.match(mainForm, /MinimumSize = new Size\(980, 640\)/);
+  assert.match(mainForm, /ClientSize = new Size\(1440, 900\)/);
+  assert.match(mainForm, /Dock = DockStyle\.Fill/);
+  assert.match(mainForm, /Visible = false/);
+  assert.match(mainForm, /new TableLayoutPanel[\s\S]*ColumnCount = 1[\s\S]*RowCount = 3/);
+  assert.match(mainForm, /Anchor = AnchorStyles\.None/);
+  assert.match(mainForm, /正在打开 PlanWeave/);
+  assert.match(mainForm, /重试/);
+  assert.match(mainForm, /下载 WebView2 Runtime/);
+  assert.match(mainForm, /https:\/\/developer\.microsoft\.com\/microsoft-edge\/webview2\//);
+  assert.match(mainForm, /Shown \+= async \(_, _\) => await StartApplicationAsync\(\)/);
+  assert.match(mainForm, /_startupCancellationTokenSource\?\.Cancel\(\)/);
+  assert.match(mainForm, /_startupCancellationTokenSource = new CancellationTokenSource\(\)/);
+  assert.match(mainForm, /_retryButton[\s\S]*Enabled = false/);
+  assert.match(mainForm, /_downloadRuntimeButton[\s\S]*Visible = false/);
+  assert.match(mainForm, /ShowStatus\("正在打开 PlanWeave…", showRetry: false, showRuntimeDownload: false\)/);
+  assert.match(mainForm, /_server \?\?= new LocalServerProcess\(_paths\)/);
+  assert.match(mainForm, /await _server\.StartAsync\(cancellationToken\)/);
+  assert.match(mainForm, /CoreWebView2Environment\.GetAvailableBrowserVersionString\(\)/);
+  assert.match(mainForm, /catch \(WebView2RuntimeNotFoundException\)/);
+  assert.match(mainForm, /CoreWebView2Environment\.CreateAsync\(userDataFolder: _paths\.WebViewDataDirectory\)/);
+  assert.match(mainForm, /await _webView\.EnsureCoreWebView2Async\(environment\)/);
+  assert.match(mainForm, /_webView\.CoreWebView2\.Settings\.AreDevToolsEnabled = false/);
+  assert.match(mainForm, /NavigationStarting \+= HandleNavigationStarting/);
+  assert.match(mainForm, /Uri\.TryCreate\(args\.Uri, UriKind\.Absolute, out var targetUri\)/);
+  assert.match(mainForm, /IsAllowedLocalNavigation\(targetUri\)/);
+  assert.match(mainForm, /args\.Cancel = true/);
+  assert.match(mainForm, /UseShellExecute = true/);
+  assert.match(mainForm, /Navigate\(baseUri\.ToString\(\)\)/);
+  assert.match(mainForm, /ShowWebView\(\)/);
+  assert.match(mainForm, /OperationCanceledException/);
+  assert.match(mainForm, /WebView2 Runtime 未安装/);
+  assert.match(mainForm, /启动失败/);
+  assert.match(mainForm, /if \(IsDisposed \|\| !IsHandleCreated\)/);
+  assert.match(mainForm, /FormClosing/);
+  assert.match(mainForm, /FormClosed \+= async \(_, _\) => await ShutdownAsync\(\)/);
+  assert.match(mainForm, /await server\.DisposeAsync\(\)/);
+  assert.doesNotMatch(mainForm, /GetAwaiter\(\)\.GetResult|\.Wait\(\)/);
+  assert.doesNotMatch(mainForm, /StopAsync[\s\S]{0,120}DisposeAsync|DisposeAsync[\s\S]{0,120}StopAsync/);
 });
 
 test("defines the Windows local runtime foundation", async () => {
