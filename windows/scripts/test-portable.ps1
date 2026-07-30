@@ -42,12 +42,16 @@ function Restore-EnvironmentVariable {
 }
 
 function Stop-ProcessTree {
-    param([AllowNull()][System.Diagnostics.Process]$Process)
+    param(
+        [AllowNull()][System.Diagnostics.Process]$Process,
+        [switch]$BestEffort
+    )
 
     if ($null -eq $Process) {
         return
     }
 
+    $processId = $Process.Id
     try {
         if (-not $Process.HasExited) {
             if (Get-Command taskkill.exe -ErrorAction SilentlyContinue) {
@@ -56,12 +60,34 @@ function Stop-ProcessTree {
             else {
                 Stop-Process -Id $Process.Id -Force -ErrorAction SilentlyContinue
             }
+            if (-not $Process.WaitForExit(5000)) {
+                throw "Process $($processId) did not exit after termination."
+            }
         }
     }
     catch {
+        if (-not $BestEffort) {
+            throw
+        }
     }
     finally {
         $Process.Dispose()
+    }
+}
+
+function Test-PortReleased {
+    param([int]$Port)
+
+    $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
+    try {
+        $listener.Start()
+        return $true
+    }
+    catch {
+        return $false
+    }
+    finally {
+        $listener.Stop()
     }
 }
 
@@ -86,9 +112,15 @@ function Invoke-BoardGet {
 }
 
 function Wait-BoardReady {
-    param([string]$BaseUri)
+    param(
+        [string]$BaseUri,
+        [System.Diagnostics.Process]$Process
+    )
 
     for ($attempt = 1; $attempt -le 40; $attempt++) {
+        if ($Process.HasExited) {
+            throw "Local server exited before readiness check completed with code $($Process.ExitCode)."
+        }
         try {
             return Invoke-BoardGet $BaseUri
         }
@@ -145,7 +177,7 @@ try {
     $baseUri = "http://127.0.0.1:$port/"
 
     $serverProcess = Start-LocalServer $node $server $webDirectory $port $dataFile
-    $initial = Wait-BoardReady $baseUri
+    $initial = Wait-BoardReady $baseUri $serverProcess
 
     $board = $initial.board
     $board.tasks = @(
@@ -182,10 +214,13 @@ try {
 
     Stop-ProcessTree $serverProcess
     $serverProcess = $null
+    if (-not (Test-PortReleased $port)) {
+        throw "Port $port was not released before restarting local server."
+    }
 
     Write-Host "Restarting local server on the same port to verify persistence."
     $serverProcess = Start-LocalServer $node $server $webDirectory $port $dataFile
-    $persisted = Wait-BoardReady $baseUri
+    $persisted = Wait-BoardReady $baseUri $serverProcess
     if ($persisted.revision -ne $updated.revision) {
         throw "Expected persisted revision $($updated.revision), got $($persisted.revision)"
     }
@@ -207,8 +242,8 @@ try {
     Write-Host "Portable package smoke test passed."
 }
 finally {
-    Stop-ProcessTree $launcherProcess
-    Stop-ProcessTree $serverProcess
+    Stop-ProcessTree $launcherProcess -BestEffort
+    Stop-ProcessTree $serverProcess -BestEffort
     if (Test-Path -LiteralPath $temporaryDirectory) {
         Remove-Item -LiteralPath $temporaryDirectory -Recurse -Force
     }

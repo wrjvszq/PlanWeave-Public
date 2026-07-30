@@ -195,7 +195,7 @@ test("builds a portable package with an isolated smoke test", async () => {
   ]);
   const scripts = `${buildScript}\n${smokeTest}`;
 
-  assert.match(buildScript, /param\([^)]*\[string\]\$Configuration = "Release"[^)]*\[string\]\$NodeVersion = "22\.13\.0"[^)]*\[int\]\$BuildNumber = 1/s);
+  assert.match(buildScript, /param\([^)]*\[string\]\$Configuration = "Release"[^)]*\[string\]\$NodeVersion = "22\.13\.0"[^)]*\[ValidateRange\(0, 65535\)\][^)]*\[int\]\$BuildNumber = 1/s);
   assert.match(buildScript, /\$ErrorActionPreference = "Stop"/);
   assert.match(buildScript, /Set-StrictMode -Version Latest/);
   assert.match(buildScript, /\$rootDirectory = .*Resolve-Path.*"\.\.\/\.\."/s);
@@ -205,11 +205,13 @@ test("builds a portable package with an isolated smoke test", async () => {
   assert.match(buildScript, /Remove-Item -LiteralPath \$buildDirectory/);
   assert.match(buildScript, /Remove-Item -LiteralPath \$distDirectory/);
   assert.doesNotMatch(buildScript, /Remove-Item[\s\S]{0,80}\$runtimeCacheDirectory/);
+  assert.match(buildScript, /New-Item -ItemType Directory -Path \$runtimeCacheDirectory -Force/);
+  assert.match(buildScript, /New-Item -ItemType Directory -Path \$publishDirectory, \$packageDirectory, \$distDirectory -Force/);
   assert.match(buildScript, /Test-Path -LiteralPath \$clientDistDirectory -PathType Container/);
   assert.match(buildScript, /Test-Path -LiteralPath \$serverDistDirectory -PathType Container/);
   assert.match(buildScript, /ConvertFrom-Json/);
   assert.match(buildScript, /\$packageVersion = \$package\.version/);
-  assert.match(buildScript, /if \(\$BuildNumber -lt 0\)/);
+  assert.match(buildScript, /\[ValidateRange\(0, 65535\)\]/);
   assert.match(buildScript, /\$fileVersion = "\$major\.\$minor\.\$patch\.\$BuildNumber"/);
   assert.match(buildScript, /node-v22\.13\.0-win-x64\.zip/);
   assert.match(buildScript, /SHASUMS256\.txt/);
@@ -218,6 +220,9 @@ test("builds a portable package with an isolated smoke test", async () => {
   assert.match(buildScript, /-split "\\s\+"/);
   assert.match(buildScript, /\$parts\[1\]\.TrimStart\("\*"\) -eq \$nodeArchiveName/);
   assert.match(buildScript, /if \(\$actualHash -ne \$expectedHash\)/);
+  assert.match(buildScript, /if \(Test-Path -LiteralPath \$nodeExtractDirectory -PathType Container\)/);
+  assert.match(buildScript, /if \(-not \(Test-Path -LiteralPath \(Join-Path \$nodeExtractDirectory "node\.exe"\) -PathType Leaf\)\)/);
+  assert.match(buildScript, /Remove-Item -LiteralPath \$nodeExtractDirectory -Recurse -Force/);
   assert.match(buildScript, /dotnet publish/);
   assert.match(buildScript, /--runtime win-x64/);
   assert.match(buildScript, /--self-contained true/);
@@ -253,6 +258,14 @@ test("builds a portable package with an isolated smoke test", async () => {
   assert.match(smokeTest, /TcpListener/);
   assert.doesNotMatch(smokeTest, /Get-NetTCPConnection/);
   assert.match(smokeTest, /New-Item -ItemType Directory/);
+  assert.match(smokeTest, /\[switch\]\$BestEffort/);
+  assert.match(smokeTest, /WaitForExit\(5000\)/);
+  assert.match(smokeTest, /throw "Process \$\(\$processId\) did not exit after termination\."/);
+  assert.match(smokeTest, /Stop-ProcessTree \$serverProcess/);
+  assert.match(smokeTest, /Stop-ProcessTree \$launcherProcess -BestEffort/);
+  assert.match(smokeTest, /Stop-ProcessTree \$serverProcess -BestEffort/);
+  assert.match(smokeTest, /if \(\$Process\.HasExited\)[\s\S]*throw "Local server exited before readiness check completed/s);
+  assert.match(smokeTest, /Test-PortReleased \$port/);
   assert.match(scripts, /PLANWEAVE_DATA_FILE/);
   assert.match(smokeTest, /\$previousHost = \[Environment\]::GetEnvironmentVariable\("HOST", "Process"\)/);
   assert.match(smokeTest, /Restore-EnvironmentVariable "HOST" \$previousHost/);

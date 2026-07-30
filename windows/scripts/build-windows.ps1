@@ -1,6 +1,7 @@
 param(
     [string]$Configuration = "Release",
     [string]$NodeVersion = "22.13.0",
+    [ValidateRange(0, 65535)]
     [int]$BuildNumber = 1
 )
 
@@ -63,10 +64,6 @@ if (-not (Test-Path -LiteralPath $clientDistDirectory -PathType Container)) {
 if (-not (Test-Path -LiteralPath $serverDistDirectory -PathType Container)) {
     throw "Missing dist/server. Run npm run build before building the Windows package."
 }
-if ($BuildNumber -lt 0) {
-    throw "BuildNumber must be numeric and non-negative."
-}
-
 $packageJsonPath = Join-Path $rootDirectory "package.json"
 $package = Get-Content -LiteralPath $packageJsonPath -Raw | ConvertFrom-Json
 $packageVersion = $package.version
@@ -80,7 +77,8 @@ $fileVersion = "$major.$minor.$patch.$BuildNumber"
 
 Remove-Item -LiteralPath $buildDirectory -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath $distDirectory -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Path $runtimeCacheDirectory, $publishDirectory, $packageDirectory, $distDirectory | Out-Null
+New-Item -ItemType Directory -Path $runtimeCacheDirectory -Force | Out-Null
+New-Item -ItemType Directory -Path $publishDirectory, $packageDirectory, $distDirectory -Force | Out-Null
 
 $nodeArchiveName = "node-v$NodeVersion-win-x64.zip" # default: node-v22.13.0-win-x64.zip
 $nodeDirectoryName = "node-v$NodeVersion-win-x64"
@@ -110,6 +108,11 @@ if ($actualHash -ne $expectedHash) {
     throw "Node.js archive SHA256 mismatch. Expected $expectedHash, got $actualHash."
 }
 
+if (Test-Path -LiteralPath $nodeExtractDirectory -PathType Container) {
+    if (-not (Test-Path -LiteralPath (Join-Path $nodeExtractDirectory "node.exe") -PathType Leaf)) {
+        Remove-Item -LiteralPath $nodeExtractDirectory -Recurse -Force
+    }
+}
 if (-not (Test-Path -LiteralPath $nodeExtractDirectory -PathType Container)) {
     Expand-Archive -LiteralPath $nodeArchive -DestinationPath $runtimeCacheDirectory -Force
 }
