@@ -127,30 +127,39 @@ public sealed class LocalServerProcess : IAsyncDisposable
         using var timeout = new CancellationTokenSource(ReadinessTimeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
 
-        while (!linked.IsCancellationRequested)
+        try
         {
-            if (process.HasExited)
+            while (true)
             {
-                throw new InvalidOperationException($"PlanWeave 本地服务已提前退出，请查看日志：{_paths.LogFile}");
-            }
+                cancellationToken.ThrowIfCancellationRequested();
 
-            try
-            {
-                using var response = await _httpClient.GetAsync(baseUri, linked.Token).ConfigureAwait(false);
-                if (response.IsSuccessStatusCode)
+                if (timeout.IsCancellationRequested)
                 {
-                    return;
+                    break;
                 }
-            }
-            catch (HttpRequestException)
-            {
-            }
-            catch (TaskCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
-            {
-                break;
-            }
 
-            await Task.Delay(200, linked.Token).ConfigureAwait(false);
+                if (process.HasExited)
+                {
+                    throw new InvalidOperationException($"PlanWeave 本地服务已提前退出，请查看日志：{_paths.LogFile}");
+                }
+
+                try
+                {
+                    using var response = await _httpClient.GetAsync(baseUri, linked.Token).ConfigureAwait(false);
+                    if (response.IsSuccessStatusCode)
+                    {
+                        return;
+                    }
+                }
+                catch (HttpRequestException)
+                {
+                }
+
+                await Task.Delay(200, linked.Token).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
         }
 
         throw new TimeoutException($"PlanWeave 本地服务启动超时，请查看日志：{_paths.LogFile}");

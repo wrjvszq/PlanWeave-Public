@@ -89,6 +89,10 @@ test("defines the Windows local runtime foundation", async () => {
   assert.match(localServerProcess, /BeginOutputReadLine\(\)/);
   assert.match(localServerProcess, /BeginErrorReadLine\(\)/);
   assert.match(localServerProcess, /TimeSpan\.FromSeconds\(8\)/);
+  assert.match(localServerProcess, /throw new TimeoutException\(\$"PlanWeave 本地服务启动超时，请查看日志：\{_paths\.LogFile\}"/);
+  assert.match(localServerProcess, /catch \(OperationCanceledException\) when \(timeout\.IsCancellationRequested && !cancellationToken\.IsCancellationRequested\)/);
+  assert.match(localServerProcess, /cancellationToken\.ThrowIfCancellationRequested\(\)/);
+  assert.match(localServerProcess, /Task\.Delay\(200, linked\.Token\)/);
   assert.match(localServerProcess, /Kill\(entireProcessTree: true\)/);
   assert.match(localServerProcess, /WaitForExitAsync/);
   assert.match(localServerProcess, /DisposeAsync/);
