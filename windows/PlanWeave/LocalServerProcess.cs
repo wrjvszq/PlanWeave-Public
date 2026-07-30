@@ -1,11 +1,14 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
 
 namespace PlanWeave;
 
 public sealed class LocalServerProcess : IAsyncDisposable
 {
+    private const int MaxStartAttempts = 3;
     private static readonly TimeSpan ReadinessTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan ProcessExitTimeout = TimeSpan.FromSeconds(3);
 
     private readonly RuntimePaths _paths;
     private readonly HttpClient _httpClient = new();
@@ -21,61 +24,80 @@ public sealed class LocalServerProcess : IAsyncDisposable
 
     public async Task<Uri> StartAsync(CancellationToken cancellationToken = default)
     {
-        await StopAsync(cancellationToken).ConfigureAwait(false);
+        await StopAsync(CancellationToken.None).ConfigureAwait(false);
         _paths.EnsureReady();
 
-        var port = GetAvailableLoopbackPort();
-        var baseUri = new Uri($"http://127.0.0.1:{port}/");
-        var logStream = new FileStream(_paths.LogFile, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
-        var logWriter = TextWriter.Synchronized(new StreamWriter(logStream) { AutoFlush = true });
-
-        try
+        Exception? lastStartupError = null;
+        for (var attempt = 1; attempt <= MaxStartAttempts; attempt++)
         {
-            await logWriter.WriteLineAsync($"[{DateTimeOffset.Now:O}] Starting PlanWeave local server on {baseUri}")
-                .ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
 
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = _paths.NodeExecutable,
-                WorkingDirectory = _paths.WebDirectory,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
-            startInfo.ArgumentList.Add(_paths.ServerScript);
-            startInfo.Environment["HOST"] = "127.0.0.1";
-            startInfo.Environment["PORT"] = port.ToString();
-            startInfo.Environment["PLANWEAVE_DATA_FILE"] = _paths.BoardFile;
+            var port = GetAvailableLoopbackPort();
+            var baseUri = new Uri($"http://127.0.0.1:{port}/");
+            var logStream = new FileStream(_paths.LogFile, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+            var logWriter = TextWriter.Synchronized(new StreamWriter(logStream) { AutoFlush = true });
 
-            var process = new Process
+            try
             {
-                StartInfo = startInfo,
-                EnableRaisingEvents = true,
-            };
-            process.OutputDataReceived += (_, args) => WriteLogLine(logWriter, args.Data);
-            process.ErrorDataReceived += (_, args) => WriteLogLine(logWriter, args.Data);
+                await logWriter.WriteLineAsync(
+                        $"[{DateTimeOffset.Now:O}] Starting PlanWeave local server attempt {attempt} on {baseUri}")
+                    .ConfigureAwait(false);
 
-            if (!process.Start())
-            {
-                throw new InvalidOperationException($"无法启动 PlanWeave 本地服务。日志：{_paths.LogFile}");
+                var startInfo = new ProcessStartInfo
+                {
+                    FileName = _paths.NodeExecutable,
+                    WorkingDirectory = _paths.WebDirectory,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                };
+                startInfo.ArgumentList.Add(_paths.ServerScript);
+                startInfo.Environment["HOST"] = "127.0.0.1";
+                startInfo.Environment["PORT"] = port.ToString();
+                startInfo.Environment["PLANWEAVE_DATA_FILE"] = _paths.BoardFile;
+
+                var process = new Process
+                {
+                    StartInfo = startInfo,
+                    EnableRaisingEvents = true,
+                };
+                process.OutputDataReceived += (_, args) => WriteLogLine(logWriter, args.Data);
+                process.ErrorDataReceived += (_, args) => WriteLogLine(logWriter, args.Data);
+
+                if (!process.Start())
+                {
+                    throw new InvalidOperationException($"无法启动 PlanWeave 本地服务。日志：{_paths.LogFile}");
+                }
+
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
+
+                _process = process;
+                _logWriter = logWriter;
+                BaseUri = baseUri;
+
+                await WaitUntilReadyAsync(process, baseUri, cancellationToken).ConfigureAwait(false);
+                return baseUri;
             }
-
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
-
-            _process = process;
-            _logWriter = logWriter;
-            BaseUri = baseUri;
-
-            await WaitUntilReadyAsync(process, baseUri, cancellationToken).ConfigureAwait(false);
-            return baseUri;
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                await CleanupFailedStartAsync(logWriter).ConfigureAwait(false);
+                throw;
+            }
+            catch (Exception ex) when (attempt < MaxStartAttempts && IsRetriableStartupError(ex))
+            {
+                lastStartupError = ex;
+                await CleanupFailedStartAsync(logWriter).ConfigureAwait(false);
+            }
+            catch
+            {
+                await CleanupFailedStartAsync(logWriter).ConfigureAwait(false);
+                throw;
+            }
         }
-        catch
-        {
-            await CleanupFailedStartAsync(logWriter).ConfigureAwait(false);
-            throw;
-        }
+
+        throw new InvalidOperationException($"无法启动 PlanWeave 本地服务，请查看日志：{_paths.LogFile}", lastStartupError);
     }
 
     public async Task StopAsync(CancellationToken cancellationToken = default)
@@ -94,15 +116,14 @@ public sealed class LocalServerProcess : IAsyncDisposable
                 if (!process.HasExited)
                 {
                     process.Kill(entireProcessTree: true);
-                    await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+                    await process.WaitForExitAsync().WaitAsync(ProcessExitTimeout).ConfigureAwait(false);
                 }
             }
             catch (InvalidOperationException)
             {
             }
-            catch (TaskCanceledException)
+            catch (TimeoutException)
             {
-                throw;
             }
             finally
             {
@@ -181,6 +202,12 @@ public sealed class LocalServerProcess : IAsyncDisposable
                 await logWriter.DisposeAsync().ConfigureAwait(false);
             }
         }
+    }
+
+    private static bool IsRetriableStartupError(Exception exception)
+    {
+        return exception is TimeoutException
+            or InvalidOperationException;
     }
 
     private static int GetAvailableLoopbackPort()

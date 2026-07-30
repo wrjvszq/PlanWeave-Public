@@ -72,7 +72,10 @@ test("defines the Windows local runtime foundation", async () => {
   assert.doesNotMatch(runtimePaths, /Directory\.SetCurrentDirectory|Environment\.CurrentDirectory/);
 
   assert.match(localServerProcess, /public sealed class LocalServerProcess : IAsyncDisposable/);
+  assert.match(localServerProcess, /using System\.Net\.Sockets;/);
   assert.match(localServerProcess, /TcpListener\(IPAddress\.Loopback, 0\)/);
+  assert.match(localServerProcess, /private const int MaxStartAttempts = 3/);
+  assert.match(localServerProcess, /for \(var attempt = 1; attempt <= MaxStartAttempts; attempt\+\+\)/);
   assert.match(localServerProcess, /new Uri\(\$"http:\/\/127\.0\.0\.1:\{port\}\/"\)/);
   assert.match(localServerProcess, /BaseUri = baseUri/);
   assert.match(localServerProcess, /ProcessStartInfo/);
@@ -94,7 +97,9 @@ test("defines the Windows local runtime foundation", async () => {
   assert.match(localServerProcess, /cancellationToken\.ThrowIfCancellationRequested\(\)/);
   assert.match(localServerProcess, /Task\.Delay\(200, linked\.Token\)/);
   assert.match(localServerProcess, /Kill\(entireProcessTree: true\)/);
-  assert.match(localServerProcess, /WaitForExitAsync/);
+  assert.match(localServerProcess, /StopAsync\(CancellationToken\.None\)/);
+  assert.match(localServerProcess, /await process\.WaitForExitAsync\(\)\.WaitAsync\(ProcessExitTimeout\)/);
+  assert.match(localServerProcess, /finally[\s\S]*process\.Dispose\(\)[\s\S]*await logWriter\.DisposeAsync\(\)/);
   assert.match(localServerProcess, /DisposeAsync/);
   assert.match(localServerProcess, /_httpClient\.Dispose\(\)/);
   assert.doesNotMatch(sources, /Registry|runas|WindowsService/);
