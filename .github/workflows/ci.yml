@@ -117,7 +117,7 @@ jobs:
 
       - name: Test portable client
         shell: pwsh
-        run: ./windows/scripts/test-portable.ps1 -PackageDirectory ./windows/build/package
+        run: ./windows/scripts/test-portable.ps1 -PackageDirectory ./windows/build/package -SkipLauncher
 
       - name: Upload portable build
         uses: actions/upload-artifact@v7

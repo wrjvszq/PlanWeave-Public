@@ -85,7 +85,7 @@ test("builds and publishes portable Windows client", async () => {
   assert.match(ci, /run: npm ci/);
   assert.match(ci, /run: npm run build/);
   assert.match(ci, /run: \.\/windows\/scripts\/build-windows\.ps1 -BuildNumber \$\{\{ github\.run_number \}\}/);
-  assert.match(ci, /run: \.\/windows\/scripts\/test-portable\.ps1 -PackageDirectory \.\/windows\/build\/package/);
+  assert.match(ci, /run: \.\/windows\/scripts\/test-portable\.ps1 -PackageDirectory \.\/windows\/build\/package -SkipLauncher/);
   assert.match(ci, /name: PlanWeave-Windows-x64-\$\{\{ github\.sha \}\}/);
   assert.match(ci, /windows\/dist\/PlanWeave-Windows-x64\.zip/);
   assert.match(ci, /windows\/dist\/SHA256SUMS-Windows-x64\.txt/);
