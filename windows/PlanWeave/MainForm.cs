@@ -270,6 +270,12 @@ public sealed class MainForm : Form
             return;
         }
 
+        if (_isShuttingDown)
+        {
+            args.Cancel = true;
+            return;
+        }
+
         args.Cancel = true;
         _isShuttingDown = true;
         _startupCancellationTokenSource?.Cancel();
@@ -280,14 +286,20 @@ public sealed class MainForm : Form
         }
         catch (Exception ex)
         {
-            ShowStatus($"PlanWeave 关闭失败：{ex.Message}", showRetry: false, showRuntimeDownload: false);
+            // Process termination was already attempted by LocalServerProcess.DisposeAsync; log and let close continue.
+            AppendShutdownError(ex);
+            MessageBox.Show(
+                $"PlanWeave 关闭时遇到问题，已尽力停止本地服务。详情请查看日志：{_paths.LogFile}",
+                "PlanWeave",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
         }
         finally
         {
             _shutdownComplete = true;
             if (!IsDisposed && IsHandleCreated)
             {
-                BeginInvoke(Close);
+                BeginInvoke((MethodInvoker)Close);
             }
         }
     }
@@ -298,7 +310,7 @@ public sealed class MainForm : Form
         _startupCancellationTokenSource?.Dispose();
         _startupCancellationTokenSource = null;
 
-        await ResetServerAsync().ConfigureAwait(false);
+        await ResetServerAsync().ConfigureAwait(true);
         _webView.Dispose();
     }
 
@@ -321,6 +333,12 @@ public sealed class MainForm : Form
 
         _webView.CoreWebView2.NewWindowRequested += HandleNewWindowRequested;
         _isNewWindowHandlerAttached = true;
+    }
+
+    private void AppendShutdownError(Exception exception)
+    {
+        var message = $"[{DateTimeOffset.Now:O}] PlanWeave shutdown cleanup failed: {exception}\n";
+        File.AppendAllText(_paths.LogFile, message);
     }
 
     private void CenterStatusLayout(Control statusLayout)

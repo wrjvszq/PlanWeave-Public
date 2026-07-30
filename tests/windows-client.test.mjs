@@ -88,9 +88,17 @@ test("defines the Windows WebView2 host form behavior", async () => {
   assert.match(mainForm, /if \(IsDisposed \|\| !IsHandleCreated\)/);
   assert.match(mainForm, /FormClosing/);
   assert.match(mainForm, /private async void HandleFormClosing\(object\? sender, FormClosingEventArgs args\)/);
+  assert.match(mainForm, /if \(_isShuttingDown\)[\s\S]*args\.Cancel = true[\s\S]*return;/);
   assert.match(mainForm, /args\.Cancel = true/);
   assert.match(mainForm, /_shutdownComplete = true/);
-  assert.match(mainForm, /BeginInvoke\(Close\)/);
+  assert.match(mainForm, /BeginInvoke\(\(MethodInvoker\)Close\)/);
+  assert.match(mainForm, /await ShutdownAsync\(\)\.ConfigureAwait\(true\)/);
+  assert.match(mainForm, /await ResetServerAsync\(\)\.ConfigureAwait\(true\)/);
+  assert.match(mainForm, /_webView\.Dispose\(\)/);
+  assert.match(mainForm, /AppendShutdownError\(ex\)/);
+  assert.match(mainForm, /File\.AppendAllText\(_paths\.LogFile/);
+  assert.match(mainForm, /Process termination was already attempted/);
+  assert.match(mainForm, /MessageBox\.Show\([^;]*PlanWeave 关闭时遇到问题/s);
   assert.match(mainForm, /await server\.DisposeAsync\(\)/);
   assert.match(mainForm, /NewWindowRequested \+= HandleNewWindowRequested/);
   assert.match(mainForm, /_isNewWindowHandlerAttached = true/);
