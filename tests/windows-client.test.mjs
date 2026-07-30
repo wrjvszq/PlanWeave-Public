@@ -187,21 +187,107 @@ test("defines the Windows local runtime foundation", async () => {
 });
 
 test("builds a portable package with an isolated smoke test", async () => {
-  const [buildScript, smokeTest] = await Promise.all([
+  const [buildScript, smokeTest, readme, installGuide] = await Promise.all([
     read("windows/scripts/build-windows.ps1"),
     read("windows/scripts/test-portable.ps1"),
+    read("windows/README.md"),
+    read("windows/docs/安装说明.md"),
   ]);
   const scripts = `${buildScript}\n${smokeTest}`;
 
+  assert.match(buildScript, /param\([^)]*\[string\]\$Configuration = "Release"[^)]*\[string\]\$NodeVersion = "22\.13\.0"[^)]*\[int\]\$BuildNumber = 1/s);
+  assert.match(buildScript, /\$ErrorActionPreference = "Stop"/);
+  assert.match(buildScript, /Set-StrictMode -Version Latest/);
+  assert.match(buildScript, /\$rootDirectory = .*Resolve-Path.*"\.\.\/\.\."/s);
+  assert.match(buildScript, /if \(\$buildDirectory -ne \(Join-Path \$windowsDirectory "build"\)\)/);
+  assert.match(buildScript, /if \(\$distDirectory -ne \(Join-Path \$windowsDirectory "dist"\)\)/);
+  assert.match(buildScript, /\$runtimeCacheDirectory = Join-Path \$windowsDirectory "\.runtime"/);
+  assert.match(buildScript, /Remove-Item -LiteralPath \$buildDirectory/);
+  assert.match(buildScript, /Remove-Item -LiteralPath \$distDirectory/);
+  assert.doesNotMatch(buildScript, /Remove-Item[\s\S]{0,80}\$runtimeCacheDirectory/);
+  assert.match(buildScript, /Test-Path -LiteralPath \$clientDistDirectory -PathType Container/);
+  assert.match(buildScript, /Test-Path -LiteralPath \$serverDistDirectory -PathType Container/);
+  assert.match(buildScript, /ConvertFrom-Json/);
+  assert.match(buildScript, /\$packageVersion = \$package\.version/);
+  assert.match(buildScript, /if \(\$BuildNumber -lt 0\)/);
+  assert.match(buildScript, /\$fileVersion = "\$major\.\$minor\.\$patch\.\$BuildNumber"/);
   assert.match(buildScript, /node-v22\.13\.0-win-x64\.zip/);
+  assert.match(buildScript, /SHASUMS256\.txt/);
+  assert.match(buildScript, /Get-FileHash -Algorithm SHA256/);
+  assert.match(buildScript, /\$expectedHash = .*SHASUMS256\.txt/s);
+  assert.match(buildScript, /if \(\$actualHash -ne \$expectedHash\)/);
   assert.match(buildScript, /dotnet publish/);
   assert.match(buildScript, /--runtime win-x64/);
   assert.match(buildScript, /--self-contained true/);
+  assert.match(buildScript, /\$LASTEXITCODE -ne 0/);
+  assert.match(buildScript, /Runtime[\\\/]node\.exe/);
+  assert.match(buildScript, /Web[\\\/]server\.mjs/);
+  assert.match(buildScript, /Web[\\\/]board-store\.mjs/);
+  assert.match(buildScript, /INSTALL\.md/);
+  assert.match(buildScript, /\$smokeTestScript = Join-Path \$scriptDirectory "test-portable\.ps1"/);
+  assert.match(buildScript, /& \$smokeTestScript -PackageDirectory \$packageDirectory -SkipLauncher/);
+  assert.match(buildScript, /2147483648/);
   assert.match(buildScript, /PlanWeave-Windows-x64\.zip/);
-  assert.match(buildScript, /test-portable\.ps1/);
+  assert.match(buildScript, /Compress-Archive/);
+  assert.match(buildScript, /ToLowerInvariant\(\)/);
+  assert.match(buildScript, /\$checksumLine = "\$\(\$zipHash\.Hash\.ToLowerInvariant\(\)\)  PlanWeave-Windows-x64\.zip"/);
+
+  assert.match(smokeTest, /param\(\s*\[Parameter\(Mandatory = \$true\)\]\s*\[string\]\$PackageDirectory,\s*\[switch\]\$SkipLauncher\s*\)/s);
+  assert.match(smokeTest, /\$ErrorActionPreference = "Stop"/);
+  assert.match(smokeTest, /Set-StrictMode -Version Latest/);
+  for (const requiredPath of [
+    "PlanWeave.exe",
+    "Runtime/node.exe",
+    "Web/server.mjs",
+    "Web/board-store.mjs",
+    "Web/dist/client",
+    "Web/dist/server",
+    "INSTALL.md",
+  ]) {
+    assert.match(smokeTest, new RegExp(requiredPath.replace("/", "[\\\\/]")));
+  }
   assert.match(smokeTest, /TcpListener/);
   assert.doesNotMatch(smokeTest, /Get-NetTCPConnection/);
+  assert.match(smokeTest, /New-Item -ItemType Directory/);
   assert.match(scripts, /PLANWEAVE_DATA_FILE/);
+  assert.match(smokeTest, /\$previousHost = \[Environment\]::GetEnvironmentVariable\("HOST", "Process"\)/);
+  assert.match(smokeTest, /Restore-EnvironmentVariable "HOST" \$previousHost/);
+  assert.match(smokeTest, /Restore-EnvironmentVariable "PORT" \$previousPort/);
+  assert.match(smokeTest, /Restore-EnvironmentVariable "PLANWEAVE_DATA_FILE" \$previousDataFile/);
+  assert.match(smokeTest, /Start-Process[\s\S]*-WindowStyle Hidden[\s\S]*-PassThru/);
   assert.match(smokeTest, /api\/board/);
+  assert.match(smokeTest, /baseRevision/);
+  assert.match(smokeTest, /\$updated\.revision -ne \(\$initial\.revision \+ 1\)/);
   assert.match(smokeTest, /409/);
+  assert.match(smokeTest, /Get-ResponseStatusCode/);
+  assert.match(smokeTest, /StatusCode\.value__/);
+  assert.match(smokeTest, /Restarting local server/);
+  assert.match(smokeTest, /if \(-not \$SkipLauncher\)/);
+  assert.match(smokeTest, /taskkill\.exe/);
+  assert.match(smokeTest, /Remove-Item -LiteralPath \$temporaryDirectory/);
+  assert.doesNotMatch(smokeTest, /Remove-Item Env:/);
+
+  assert.match(readme, /npm ci/);
+  assert.match(readme, /npm run build/);
+  assert.match(readme, /pwsh \.\/windows\/scripts\/build-windows\.ps1/);
+  assert.match(readme, /pwsh \.\/windows\/scripts\/test-portable\.ps1 -PackageDirectory/);
+  assert.match(readme, /\.NET 8 SDK/);
+  assert.match(readme, /PowerShell 7/);
+  assert.match(readme, /PlanWeave\.exe/);
+  assert.match(readme, /Runtime\/node\.exe/);
+  assert.match(readme, /Web\/dist\/client/);
+  assert.match(readme, /Web\/dist\/server/);
+
+  assert.match(installGuide, /Windows 10\/11 x64/);
+  assert.match(installGuide, /完整解压/);
+  assert.match(installGuide, /双击 PlanWeave\.exe/);
+  assert.match(installGuide, /https:\/\/developer\.microsoft\.com\/microsoft-edge\/webview2\//);
+  assert.match(installGuide, /SmartScreen/);
+  assert.match(installGuide, /Get-FileHash/);
+  assert.match(installGuide, /LocalAppData/);
+  assert.match(installGuide, /升级/);
+  assert.match(installGuide, /不需要管理员权限/);
+  assert.match(installGuide, /不写注册表/);
+  assert.match(installGuide, /不安装系统服务/);
+  assert.match(installGuide, /暂不支持云同步/);
 });
