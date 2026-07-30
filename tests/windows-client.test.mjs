@@ -18,7 +18,7 @@ test("defines a self-contained Windows x64 WebView2 client", async () => {
   ]);
   const sources = [project, program, runtimePaths, localServerProcess, mainForm].join("\n");
 
-  assert.match(project, /net8\.0-windows/);
+  assert.match(project, /<TargetFramework>net8\.0-windows<\/TargetFramework>/);
   assert.match(project, /<UseWindowsForms>true<\/UseWindowsForms>/);
   assert.match(project, /<RuntimeIdentifier>win-x64<\/RuntimeIdentifier>/);
   assert.match(project, /<SelfContained>true<\/SelfContained>/);
@@ -26,8 +26,8 @@ test("defines a self-contained Windows x64 WebView2 client", async () => {
   assert.match(program, /Application\.Run\(new MainForm\(\)\)/);
   assert.match(runtimePaths, /LocalApplicationData/);
   assert.match(runtimePaths, /PlanWeave[\\/]board\.json/);
-  assert.match(sources, /127\.0\.0\.1/);
-  assert.match(sources, /PLANWEAVE_DATA_FILE/);
+  assert.match(localServerProcess, /127\.0\.0\.1/);
+  assert.match(localServerProcess, /PLANWEAVE_DATA_FILE/);
   assert.match(localServerProcess, /ProcessStartInfo/);
   assert.match(localServerProcess, /Kill\(entireProcessTree: true\)/);
   assert.match(mainForm, /CoreWebView2Environment\.CreateAsync/);
