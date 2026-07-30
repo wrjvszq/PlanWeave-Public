@@ -141,6 +141,22 @@ test("builds the embedded web app before every native client", async () => {
   assert.match(buildScript, /DMG 创建失败，保留可直接安装的 ZIP 产物/);
 });
 
+test("builds the embedded web app on Windows without POSIX environment syntax", async () => {
+  const [ci, releaseWorkflow, packageSource] = await Promise.all([
+    read(".github/workflows/ci.yml"),
+    read(".github/workflows/release-macos.yml"),
+    read("package.json"),
+  ]);
+  const packageJson = JSON.parse(packageSource);
+
+  assert.doesNotMatch(packageJson.scripts.build, /^WRANGLER_LOG_PATH=/);
+  for (const workflow of [ci, releaseWorkflow]) {
+    const windowsJob = workflow.match(/^  (?:windows|build-windows):[\s\S]*?(?=^  [\w-]+:|(?![\s\S]))/m)?.[0];
+    assert.ok(windowsJob, "expected a Windows native-client job");
+    assert.match(windowsJob, /shell: pwsh\s*\n\s*env:\s*\n\s*WRANGLER_LOG_PATH: \.wrangler\/wrangler\.log\s*\n\s*run: npm run build/);
+  }
+});
+
 test("keeps package and native client versions synchronized", async () => {
   const [packageSource, lockSource, manifestSource, plist, project, buildScript] = await Promise.all([
     read("package.json"),
