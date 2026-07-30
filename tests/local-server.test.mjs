@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp, readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -81,7 +82,7 @@ test("rejects stale revisions without overwriting saved data", async () => {
   assert.equal((await store.read()).board.directions[0].name, "第一次");
 });
 
-async function waitForServer(url) {
+async function waitForServer(url, processErrors) {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     try {
       const response = await fetch(url);
@@ -91,23 +92,42 @@ async function waitForServer(url) {
     }
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
-  throw new Error("local server did not start");
+  throw new Error(`local server did not start. stderr: ${processErrors.join("").trim() || "<empty>"}`);
+}
+
+async function getAvailablePort() {
+  const server = createServer();
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  assert.equal(typeof address, "object");
+  assert.notEqual(address, null);
+  const { port } = address;
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.close(resolve);
+  });
+  return port;
 }
 
 test("local API reloads edits after the server restarts", async () => {
   const directory = await mkdtemp(join(tmpdir(), "planweave-server-"));
   const dataFile = join(directory, "board.json");
-  const port = 43200 + Math.floor(Math.random() * 500);
+  const port = await getAvailablePort();
   const url = `http://127.0.0.1:${port}`;
+  const processErrors = [];
   const start = () => spawn(process.execPath, [new URL("../macos/runtime/server.mjs", import.meta.url).pathname], {
     cwd: new URL("..", import.meta.url).pathname,
     env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), PLANWEAVE_DATA_FILE: dataFile },
-    stdio: "ignore",
+    stdio: ["ignore", "ignore", "pipe"],
   });
 
   let server = start();
+  server.stderr.on("data", (chunk) => processErrors.push(chunk.toString("utf8")));
   try {
-    await waitForServer(url);
+    await waitForServer(url, processErrors);
     const initial = await (await fetch(`${url}/api/board`)).json();
     const edited = {
       ...initial.board,
@@ -140,7 +160,8 @@ test("local API reloads edits after the server restarts", async () => {
     await new Promise((resolve) => server.once("exit", resolve));
 
     server = start();
-    await waitForServer(url);
+    server.stderr.on("data", (chunk) => processErrors.push(chunk.toString("utf8")));
+    await waitForServer(url, processErrors);
     const reloaded = await (await fetch(`${url}/api/board`)).json();
     assert.equal(reloaded.board.directions[0].name, "重启后仍保留");
     assert.equal(reloaded.board.layoutVersion, 1);
