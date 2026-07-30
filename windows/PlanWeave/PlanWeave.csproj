@@ -11,7 +11,7 @@
     <PublishTrimmed>false</PublishTrimmed>
     <AssemblyName>PlanWeave</AssemblyName>
     <RootNamespace>PlanWeave</RootNamespace>
-    <Version>1.4.1</Version> <!-- x-release-please-version -->
+    <Version>1.5.0</Version> <!-- x-release-please-version -->
   </PropertyGroup>
 
   <ItemGroup>

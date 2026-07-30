@@ -2,6 +2,28 @@
 
 All notable changes to PlanWeave are documented in this file. Release Please maintains future entries from Conventional Commits.
 
+## [1.5.0](https://github.com/wrjvszq/PlanWeave-Public/compare/v1.4.1...v1.5.0) (2026-07-30)
+
+
+### Features
+
+* add Windows local runtime foundation ([5de9b85](https://github.com/wrjvszq/PlanWeave-Public/commit/5de9b851632e1f4eef12519f6b4e3f73449962ae))
+* host PlanWeave in Windows WebView2 ([77631c8](https://github.com/wrjvszq/PlanWeave-Public/commit/77631c8113498b76af9acc0447d751651841503f))
+* package portable Windows client ([79e89d4](https://github.com/wrjvszq/PlanWeave-Public/commit/79e89d44f9b86f0e5efc7a6aebf4c773466e8b0c))
+* publish Windows portable releases ([e52956d](https://github.com/wrjvszq/PlanWeave-Public/commit/e52956d1242578cd4a61f4fc6079ae8c40e7dc56))
+
+
+### Bug Fixes
+
+* align Windows package smoke contract ([89437cc](https://github.com/wrjvszq/PlanWeave-Public/commit/89437ccf94a9893de9c13cdd3ac53ab18a62521d))
+* harden Windows host lifecycle and navigation ([c82498a](https://github.com/wrjvszq/PlanWeave-Public/commit/c82498af0ad150b33e33dbecdb10e342de2f73ff))
+* harden Windows local server lifecycle ([27a974d](https://github.com/wrjvszq/PlanWeave-Public/commit/27a974dd9a0e206a272a091eccbccb718797e0dd))
+* harden Windows packaging retries ([68d38fe](https://github.com/wrjvszq/PlanWeave-Public/commit/68d38fe67a99911d39c13cad814f915c92f77986))
+* keep Windows CI smoke headless ([0178247](https://github.com/wrjvszq/PlanWeave-Public/commit/01782479108c5096a5d5328353b74c760d714c7e))
+* make native web builds portable ([f970746](https://github.com/wrjvszq/PlanWeave-Public/commit/f97074662512621a45799c351ed0dd9cade5861e))
+* normalize Windows server startup timeout ([0d3f0b1](https://github.com/wrjvszq/PlanWeave-Public/commit/0d3f0b1e4ba995865063e849df649402dd667097))
+* serialize Windows host shutdown ([68796eb](https://github.com/wrjvszq/PlanWeave-Public/commit/68796eb8dec5c412c5d98fbfc0ccb80eadcc3bc1))
+
 ## [1.4.1](https://github.com/wrjvszq/PlanWeave-Public/compare/v1.4.0...v1.4.1) (2026-07-22)
 
 
