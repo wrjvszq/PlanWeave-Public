@@ -20,7 +20,7 @@ pwsh ./windows/scripts/build-windows.ps1
 pwsh ./windows/scripts/test-portable.ps1 -PackageDirectory ./windows/build/package
 ```
 
-`build-windows.ps1` publishes the WinForms host, downloads the official Node.js Windows x64 runtime with SHA256 verification, assembles the portable directory, runs the package smoke test, and writes `windows/dist/PlanWeave-Windows-x64.zip` plus `windows/dist/SHA256SUMS.txt`.
+`build-windows.ps1` publishes the WinForms host, downloads the official Node.js Windows x64 runtime with SHA256 verification, assembles the portable directory, runs the package smoke test, and writes `windows/dist/PlanWeave-Windows-x64.zip` plus `windows/dist/SHA256SUMS-Windows-x64.txt`.
 
 ## Package Layout
 

@@ -151,10 +151,12 @@ try {
     $board.tasks = @(
         @{
             id = "portable-smoke-task"
-            title = "Portable smoke test"
             directionId = $board.directions[0].id
             periodId = $board.periods[0].id
-            status = "planned"
+            label = "验证"
+            labels = @("验证")
+            title = "Portable smoke test"
+            done = $false
         }
     )
 

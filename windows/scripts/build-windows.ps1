@@ -94,10 +94,13 @@ if (-not (Test-Path -LiteralPath $nodeArchive -PathType Leaf)) {
 }
 Invoke-WebRequest -Uri "$nodeBaseUrl/SHASUMS256.txt" -OutFile $shasumsPath
 
-$shasums = Get-Content -LiteralPath $shasumsPath
-$expectedHash = ($shasums | Where-Object { $_ -match "^\s*([a-fA-F0-9]{64})\s+\*$([regex]::Escape($nodeArchiveName))$" } | ForEach-Object { $Matches[1].ToLowerInvariant() } | Select-Object -First 1)
-if (-not $expectedHash) {
-    $expectedHash = ($shasums | Where-Object { $_ -match "^\s*([a-fA-F0-9]{64})\s+$([regex]::Escape($nodeArchiveName))$" } | ForEach-Object { $Matches[1].ToLowerInvariant() } | Select-Object -First 1)
+$expectedHash = $null
+foreach ($line in Get-Content -LiteralPath $shasumsPath) {
+    $parts = $line.Trim() -split "\s+"
+    if ($parts.Count -ge 2 -and $parts[1].TrimStart("*") -eq $nodeArchiveName) {
+        $expectedHash = $parts[0].ToLowerInvariant()
+        break
+    }
 }
 if (-not $expectedHash) {
     throw "Could not find $nodeArchiveName in SHASUMS256.txt."
@@ -150,6 +153,7 @@ if ($zipSize -ge $maxZipSizeBytes) {
 
 $zipHash = Get-FileHash -Algorithm SHA256 -LiteralPath $zipPath
 $checksumLine = "$($zipHash.Hash.ToLowerInvariant())  PlanWeave-Windows-x64.zip"
-Set-Content -LiteralPath (Join-Path $distDirectory "SHA256SUMS.txt") -Value $checksumLine -Encoding utf8
+$checksumPath = Join-Path $distDirectory "SHA256SUMS-Windows-x64.txt"
+Set-Content -LiteralPath $checksumPath -Value $checksumLine -Encoding utf8
 
 Write-Host "Windows portable package created: $zipPath"

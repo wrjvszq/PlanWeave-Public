@@ -214,7 +214,9 @@ test("builds a portable package with an isolated smoke test", async () => {
   assert.match(buildScript, /node-v22\.13\.0-win-x64\.zip/);
   assert.match(buildScript, /SHASUMS256\.txt/);
   assert.match(buildScript, /Get-FileHash -Algorithm SHA256/);
-  assert.match(buildScript, /\$expectedHash = .*SHASUMS256\.txt/s);
+  assert.match(buildScript, /\$expectedHash = \$null/);
+  assert.match(buildScript, /-split "\\s\+"/);
+  assert.match(buildScript, /\$parts\[1\]\.TrimStart\("\*"\) -eq \$nodeArchiveName/);
   assert.match(buildScript, /if \(\$actualHash -ne \$expectedHash\)/);
   assert.match(buildScript, /dotnet publish/);
   assert.match(buildScript, /--runtime win-x64/);
@@ -228,9 +230,11 @@ test("builds a portable package with an isolated smoke test", async () => {
   assert.match(buildScript, /& \$smokeTestScript -PackageDirectory \$packageDirectory -SkipLauncher/);
   assert.match(buildScript, /2147483648/);
   assert.match(buildScript, /PlanWeave-Windows-x64\.zip/);
+  assert.match(buildScript, /\$checksumPath = Join-Path \$distDirectory "SHA256SUMS-Windows-x64\.txt"/);
   assert.match(buildScript, /Compress-Archive/);
   assert.match(buildScript, /ToLowerInvariant\(\)/);
   assert.match(buildScript, /\$checksumLine = "\$\(\$zipHash\.Hash\.ToLowerInvariant\(\)\)  PlanWeave-Windows-x64\.zip"/);
+  assert.doesNotMatch(buildScript, /SHA256SUMS\.txt"\) -Value \$checksumLine/);
 
   assert.match(smokeTest, /param\(\s*\[Parameter\(Mandatory = \$true\)\]\s*\[string\]\$PackageDirectory,\s*\[switch\]\$SkipLauncher\s*\)/s);
   assert.match(smokeTest, /\$ErrorActionPreference = "Stop"/);
@@ -257,6 +261,10 @@ test("builds a portable package with an isolated smoke test", async () => {
   assert.match(smokeTest, /Start-Process[\s\S]*-WindowStyle Hidden[\s\S]*-PassThru/);
   assert.match(smokeTest, /api\/board/);
   assert.match(smokeTest, /baseRevision/);
+  assert.match(smokeTest, /label = "验证"/);
+  assert.match(smokeTest, /labels = @\("验证"\)/);
+  assert.match(smokeTest, /done = \$false/);
+  assert.doesNotMatch(smokeTest, /status = "planned"/);
   assert.match(smokeTest, /\$updated\.revision -ne \(\$initial\.revision \+ 1\)/);
   assert.match(smokeTest, /409/);
   assert.match(smokeTest, /Get-ResponseStatusCode/);
@@ -277,13 +285,18 @@ test("builds a portable package with an isolated smoke test", async () => {
   assert.match(readme, /Runtime\/node\.exe/);
   assert.match(readme, /Web\/dist\/client/);
   assert.match(readme, /Web\/dist\/server/);
+  assert.match(readme, /SHA256SUMS-Windows-x64\.txt/);
 
   assert.match(installGuide, /Windows 10\/11 x64/);
   assert.match(installGuide, /完整解压/);
   assert.match(installGuide, /双击 PlanWeave\.exe/);
   assert.match(installGuide, /https:\/\/developer\.microsoft\.com\/microsoft-edge\/webview2\//);
   assert.match(installGuide, /SmartScreen/);
+  assert.match(installGuide, /更多信息/);
+  assert.match(installGuide, /仍要运行/);
+  assert.match(installGuide, /GitHub Release/);
   assert.match(installGuide, /Get-FileHash/);
+  assert.match(installGuide, /SHA256SUMS-Windows-x64\.txt/);
   assert.match(installGuide, /LocalAppData/);
   assert.match(installGuide, /升级/);
   assert.match(installGuide, /不需要管理员权限/);
