@@ -317,3 +317,16 @@ test("builds a portable package with an isolated smoke test", async () => {
   assert.match(installGuide, /不安装系统服务/);
   assert.match(installGuide, /暂不支持云同步/);
 });
+
+test("documents Windows portable client boundaries in the root README", async () => {
+  const readme = await read("README.md");
+
+  assert.match(readme, /Windows 10\/11 x64/);
+  assert.match(readme, /PlanWeave-Windows-x64\.zip/);
+  assert.match(readme, /%LOCALAPPDATA%\\PlanWeave\\board\.json/i);
+  assert.match(readme, /WebView2/);
+  assert.match(readme, /SmartScreen/);
+  assert.match(readme, /本地数据/);
+  assert.match(readme, /暂不(?:支持)?云同步/);
+  assert.match(readme, /不需要管理员权限/);
+});

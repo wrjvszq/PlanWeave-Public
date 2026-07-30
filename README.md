@@ -13,7 +13,7 @@ PlanWeave 是一个按“方向 × 自定义周期”组织事项的卡片看板
 - 长卡片默认在单元格内截断，悬停时单行展开并显示完整内容与操作入口
 - 支持列隐藏、方向排序、删除撤销；恢复云端版本前可逐项查看相对当前看板将恢复、还原或移除的内容，并二次确认
 - 无需 GPT 账号登录，打开后即可编辑
-- 网页与 macOS 客户端使用同一云端看板，多台电脑同步更新
+- 网页与 macOS 客户端可使用同一云端看板；Windows 便携客户端当前仅保存本机数据，暂不支持云同步
 
 仓库只包含通用空模板，不包含任何真实事项、所有者邮箱、登录凭据或生产数据库数据。
 
@@ -69,10 +69,28 @@ node --test tests/*.test.mjs
 
 当前使用 ad-hoc 临时签名，不需要 Apple 开发者证书；首次安装仍可能需要按安装说明解除隔离属性。
 
+## Windows 客户端
+
+Windows 便携客户端支持 Windows 10/11 x64，发布产物为 `PlanWeave-Windows-x64.zip`。下载后需要先完整解压到普通目录，再双击 `PlanWeave.exe`；不要直接在压缩包预览窗口中运行。
+
+便携包内置本地 Node 服务和 .NET 运行时，不需要管理员权限，不需要单独安装 .NET，不写注册表，也不安装系统服务。目标机器仍需要 Microsoft Edge WebView2 Runtime；如果系统缺少 WebView2，客户端会提示安装。
+
+本机看板数据保存在 `%LOCALAPPDATA%\PlanWeave\board.json`，WebView2 用户数据保存在同一目录下。覆盖升级时完整解压新版 `PlanWeave-Windows-x64.zip` 并替换旧程序目录即可，不会覆盖 LocalAppData 中的本地数据。当前 Windows 客户端为 local-only，本地数据暂不支持云同步；请自行备份 `board.json`。
+
+首次运行时 SmartScreen 可能提示未知发布者。发布包会提供校验文件，可先用 PowerShell 计算压缩包 SHA256 并与 Release 中的校验值比对：
+
+```powershell
+Get-FileHash .\PlanWeave-Windows-x64.zip -Algorithm SHA256
+```
+
+只有确认校验值一致且信任 GitHub Release 来源后，再在 SmartScreen 中选择“更多信息”并继续运行。
+
+Windows 构建和便携包烟测命令见 `windows/README.md`。
+
 ## CI/CD
 
-- `CI`：每次推送和 Pull Request 自动检查网页，并分别在 `macos-15` 与 `macos-15-intel` 上构建 Apple Silicon、Intel 客户端
-- `Release macOS Clients`：每次推送到 `main` 后由 Release Please 更新发布 PR；合并发布 PR 后自动创建版本标签和 GitHub Release，并上传两种架构的 DMG、ZIP、合并校验文件和安装说明
+- `CI`：每次推送和 Pull Request 自动检查网页，并分别在 `macos-15`、`macos-15-intel` 与 `windows-2025` 上构建 Apple Silicon、Intel、Windows x64 三个平台客户端；Windows job 会上传 `PlanWeave-Windows-x64.zip` 与 `SHA256SUMS-Windows-x64.txt`
+- `Release Native Clients`：每次推送到 `main` 后由 Release Please 更新发布 PR；合并发布 PR 后自动创建版本标签和 GitHub Release。macOS 与 Windows 构建都会 checkout Release Please 输出的 released SHA，再上传两种 macOS 架构的 DMG/ZIP、Windows x64 ZIP、合并校验文件和安装说明
 - 版本号由 Conventional Commits 决定：`fix:` 升级补丁版本，`feat:` 升级次版本，`feat!:` 或提交正文中的 `BREAKING CHANGE` 升级主版本
 
 日常开发只需使用规范化提交，例如：
@@ -82,7 +100,7 @@ git commit -m "fix: correct schedule navigation"
 git commit -m "feat: add weekly planning"
 ```
 
-Release Please 会维护 `package.json`、`package-lock.json`、`macos/Resources/Info.plist`、`.release-please-manifest.json` 与 `CHANGELOG.md`。准备发布时合并它创建的 Release PR（发布 PR）即可，无需手动修改版本号或推送标签。
+Release Please 会维护 `package.json`、`package-lock.json`、`macos/Resources/Info.plist`、`windows/PlanWeave/PlanWeave.csproj`、`.release-please-manifest.json` 与 `CHANGELOG.md`。准备发布时合并它创建的 Release PR（发布 PR）即可，无需手动修改版本号或推送标签。
 
 ## 安全边界
 
