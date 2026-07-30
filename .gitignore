@@ -43,5 +43,10 @@ next-env.d.ts
 /work/
 /macos/build/
 /macos/dist/
+/windows/build/
+/windows/dist/
+/windows/.runtime/
+/windows/PlanWeave/bin/
+/windows/PlanWeave/obj/
 /.superpowers/
 /.worktrees/
